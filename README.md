@@ -3,7 +3,7 @@
 Classifying movie reviews as positive or negative, comparing a classical baseline against a fine-tuned DistilBERT, and analysing where and why the model fails.
 
 - **Code:** https://github.com/Mayank063/movie-sentiment-analysis
-- **Live demo (runs in your browser):** https://huggingface.co/spaces/MayankGupta063/movie-sentiment-web
+- - **Live demo (runs in your browser):** https://huggingface.co/spaces/MayankGupta063/movie-sentiment
 - **Model:** https://huggingface.co/MayankGupta063/movie-sentiment-distilbert-512
 
 ## Dataset

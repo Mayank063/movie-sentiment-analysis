@@ -1,6 +1,13 @@
 # Movie Review Sentiment Analysis (IMDB)
 
-Classifying movie reviews as positive or negative, comparing a classical baseline against a fine-tuned DistilBERT, and analysing where and why the model fails.
+Fine-tuned DistilBERT for IMDB sentiment (93.1% test accuracy vs 88.3% for a TF-IDF baseline), used error analysis to find that long reviews were being truncated, and extended the work to Hinglish with an honest, video-grouped cross-validation. The IMDB model runs fully in the browser via ONNX and Transformers.js.
+
+| Experiment | Result |
+|---|---|
+| IMDB, TF-IDF + LR | 88.3% |
+| IMDB, DistilBERT (256 tokens) | 91.4% ± 0.13 (3 seeds) |
+| IMDB, DistilBERT (512 tokens) | **93.1% ± 0.13** (3 seeds) |
+| Hinglish, XLM-RoBERTa (5-fold CV, macro-F1) | 0.595 vs 0.541 for English-only DistilBERT |
 
 ![Demo](demo.png)
 

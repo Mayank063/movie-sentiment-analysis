@@ -51,4 +51,7 @@ Other observations:
 Python, scikit-learn, PyTorch, Hugging Face Transformers, ONNX, Transformers.js, Google Colab (T4 GPU).
 
 ## How to run
-Open `notebook.ipynb` in Google Colab, select a T4 GPU, and run the cells in order.
+- `notebook.ipynb`: IMDB sentiment (baseline, DistilBERT, error analysis, ONNX export)
+- `notebook_hinglish.ipynb`: Hinglish extension (5-fold cross-validation)
+
+Open either notebook in Google Colab, select a T4 GPU, and run the cells in order.

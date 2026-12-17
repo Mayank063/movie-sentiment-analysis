@@ -22,8 +22,8 @@ IMDB movie reviews: 25,000 train and 25,000 test, balanced (50% positive, 50% ne
 | Model | Accuracy |
 |---|---|
 | TF-IDF + Logistic Regression | 88.3% |
-| DistilBERT (max_length=256) | 91.4% |
-| DistilBERT (max_length=512) | **93.1%** |
+| DistilBERT (max_length=256) | 91.4% ± 0.13 (3 seeds) |
+| DistilBERT (max_length=512) | **93.1% ± 0.13** (3 seeds) |
 
 ## Error analysis
 Error rate rose sharply with review length for the 256-token model, which suggested that truncation was cutting off the final verdict of long reviews.
@@ -42,14 +42,50 @@ Other observations:
 - The two models make different mistakes: on the 256 run, DistilBERT was right where the baseline was wrong on 1,921 reviews, and the reverse on 1,148.
 - Some errors look like label noise or sarcasm (e.g. a review calling a film "one of the best" labelled negative).
 
+## Robustness
+To check that the 256 vs 512 gap is not a seed or batch-size artefact, I retrained both settings with 3 seeds (42, 43, 44), the same effective batch size (16), and evaluated on all 25,000 test reviews.
+
+| max_length | Run accuracies | Mean ± std |
+|---|---|---|
+| 256 | 91.27, 91.52, 91.37 | 91.39% ± 0.13 |
+| 512 | 92.98, 93.23, 93.19 | 93.13% ± 0.13 |
+
+The ~1.7 point gap is more than 10x the seed-to-seed standard deviation, so the improvement from longer context looks real. Re-running the same seed on a GPU can still shift accuracy by about 0.1 point (non-deterministic fp16 training).
+
+## Hinglish extension
+
+Does an English-only model transfer to Hinglish (Hindi written in Roman script, mixed with English)? I compared it against a multilingual model on a small Hinglish YouTube-comment dataset.
+
+**Data:** [`shae2977/hinglish-youtube-sentiments-dataset`](https://huggingface.co/datasets/shae2977/hinglish-youtube-sentiments-dataset) by shae2977 (CC BY 4.0), 3,190 Hinglish YouTube comments, 3 classes (Positive / Negative / Neutral), from 23 videos.
+
+**Setup:** 5-fold cross-validation grouped by video, so comments from the same video never appear in both train and test. Same fixed settings for all transformers (4 epochs, lr 2e-5, max_length 128), no hyperparameter tuning, one seed per model.
+
+| Model | Accuracy | Macro-F1 |
+|---|---|---|
+| DistilBERT (English-only) | 57.6% ± 4.5 | 0.541 ± 0.073 |
+| TF-IDF (char n-grams) + LR | 62.8% ± 4.8 | 0.575 ± 0.042 |
+| XLM-RoBERTa-base (multilingual) | 62.8% ± 4.1 | **0.595 ± 0.065** |
+
+**Findings**
+- XLM-RoBERTa beat English-only DistilBERT in all 5 folds (about +0.05 macro-F1 on average).
+- A simple character n-gram baseline also beat DistilBERT and was close to XLM-RoBERTa (the difference is smaller than the fold-to-fold spread), so I do not claim XLM-RoBERTa is clearly better than it.
+- A single 80/20 split gave a more optimistic 69.7% for XLM-RoBERTa; cross-validation gave 62.8%, so I report the cross-validated numbers.
+
+**Caveats**
+- Only 3,190 comments from 23 videos; results vary a lot between folds.
+- Negative is the hardest class.
+- No hyperparameter tuning; DistilBERT may be undertrained at 4 epochs.
+- Labels come from a single annotator (per the dataset card), so some label noise is likely.
+- The data covers entertainment-domain comments only, so results may not transfer to news or sports.
+
 ## Limitations
-- English only. Hindi/Hinglish is not supported (English-only tokenizer and training data).
-- Each model was trained once (single seed), and the 512 run also used a smaller batch size (8 vs 16), so the exact gap may vary by about a point.
+- The deployed IMDB model and demo are English only. Hinglish is covered separately in the Hinglish extension (`notebook_hinglish.ipynb`), which has no browser demo.
+- The IMDB comparison uses 3 seeds per setting; the Hinglish experiments use 5-fold cross-validation with one seed per model.
+- The error-analysis tables above come from the original single run, before the multi-seed check.
 - Sarcasm and mixed reviews remain hard.
 
 ## Tech stack
-Python, scikit-learn, PyTorch, Hugging Face Transformers, ONNX, Transformers.js, Google Colab (T4 GPU).
-
+Python, scikit-learn, PyTorch, Hugging Face Transformers (DistilBERT, XLM-RoBERTa), ONNX, Transformers.js, Google Colab (T4 GPU).
 ## How to run
 - `notebook.ipynb`: IMDB sentiment (baseline, DistilBERT, error analysis, ONNX export)
 - `notebook_hinglish.ipynb`: Hinglish extension (5-fold cross-validation)

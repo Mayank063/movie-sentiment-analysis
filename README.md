@@ -1,4 +1,4 @@
-# Movie Review Sentiment Analysis (IMDB)
+# Movie Review Sentiment Analysis (IMDB + Hinglish)
 
 Fine-tuned DistilBERT for IMDB sentiment (93.1% test accuracy vs 88.3% for a TF-IDF baseline), used error analysis to find that long reviews were being truncated, and extended the work to Hinglish with an honest, video-grouped cross-validation. The IMDB model runs fully in the browser via ONNX and Transformers.js.
 
@@ -84,6 +84,23 @@ Does an English-only model transfer to Hinglish (Hindi written in Roman script, 
 - No hyperparameter tuning; DistilBERT may be undertrained at 4 epochs.
 - Labels come from a single annotator (per the dataset card), so some label noise is likely.
 - The data covers entertainment-domain comments only, so results may not transfer to news or sports.
+
+## Key decisions
+
+- **Baseline first.** A TF-IDF + Logistic Regression model gave 88.3%, so any gain from DistilBERT is measured against something real.
+- **Error analysis before tuning.** Error grew with review length (about 6-7% under 200 words vs about 17% above 500), and 256 tokens is roughly 190-200 words. That pointed to truncation, so I tested `max_length=512` instead of guessing at other changes.
+- **Multiple seeds, same batch size.** My first 512 run used a different batch size, so I reran both settings with 3 seeds at the same effective batch size (16) to check the gap was not an artefact.
+- **Video-grouped cross-validation for Hinglish.** Comments under one video are similar, so a random split would leak. Grouping by video keeps each video entirely in train or test.
+- **Macro-F1 alongside accuracy.** Hinglish classes are imbalanced, and the label mix of the test folds differed from the full dataset.
+- **Browser deployment with ONNX.** The free Hugging Face tier offered only static Spaces when I deployed, so I exported to ONNX and ran the model client-side with Transformers.js.
+
+## What didn't work
+
+- **A single split was too optimistic.** XLM-RoBERTa scored 69.7% on one 80/20 split but 62.8% on average across 5 video-grouped folds.
+- **No clear winner against a simple baseline.** On Hinglish, a character n-gram TF-IDF model matched XLM-RoBERTa on accuracy and was within the fold-to-fold spread on macro-F1.
+- **The `optimum` ONNX exporter broke.** It conflicted with other packages in Colab, so I exported with `torch.onnx.export` directly and sanity-checked the result on a sample sentence.
+- **Gradio on Spaces was not free.** I switched to a static Space with Transformers.js.
+- **Same seed, slightly different result.** Re-running the same seed on a GPU moved accuracy by about 0.1 point (non-deterministic fp16), so I report means over seeds.
 
 ## Limitations
 - The deployed IMDB model and demo are English only. Hinglish is covered separately in the Hinglish extension (`notebook_hinglish.ipynb`), which has no browser demo.

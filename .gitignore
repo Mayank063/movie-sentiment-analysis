@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Model outputs
+results*/
+out_*/
+my_sentiment_model*/
+onnx_model/
+web_model/
+*.zip
+*.safetensors
+*.onnx
+
+# Secrets
+.env
+*token*

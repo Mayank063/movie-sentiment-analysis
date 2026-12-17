@@ -1,0 +1,11 @@
+datasets
+transformers
+evaluate
+accelerate
+scikit-learn
+pandas
+torch
+onnx
+onnxscript
+onnxruntime
+huggingface_hub

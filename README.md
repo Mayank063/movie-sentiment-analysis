@@ -113,5 +113,6 @@ Python, scikit-learn, PyTorch, Hugging Face Transformers (DistilBERT, XLM-RoBERT
 ## How to run
 - `notebook.ipynb`: IMDB sentiment (baseline, DistilBERT, error analysis, ONNX export)
 - `notebook_hinglish.ipynb`: Hinglish extension (5-fold cross-validation)
+- Dependencies are listed in `requirements.txt`; Colab already includes most of them.
 
 Open either notebook in Google Colab, select a T4 GPU, and run the cells in order.

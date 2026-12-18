@@ -78,9 +78,29 @@ Does an English-only model transfer to Hinglish (Hindi written in Roman script, 
 - A simple character n-gram baseline also beat DistilBERT and was close to XLM-RoBERTa (the difference is smaller than the fold-to-fold spread), so I do not claim XLM-RoBERTa is clearly better than it.
 - A single 80/20 split gave a more optimistic 69.7% for XLM-RoBERTa; cross-validation gave 62.8%, so I report the cross-validated numbers.
 
+### Error analysis (XLM-RoBERTa, predictions pooled over the 5 folds)
+
+Every comment is predicted once, by the fold where it was in the test set (one seed). Pooled accuracy is 63.6%; the 62.8% above is the mean of per-fold accuracies from a separate run.
+
+| True \ Predicted | Negative | Neutral | Positive |
+|---|---|---|---|
+| Negative (1,427) | 1,012 | 200 | 215 |
+| Neutral (770) | 325 | 372 | 73 |
+| Positive (993) | 288 | 60 | 645 |
+
+- **Neutral is the weakest class** (F1 0.53, recall 0.48). Negative looked weakest on my first single split, but that split had only 62 Negative comments.
+- **The model over-predicts Negative** (1,625 predicted vs 1,427 true). The two largest error types, Neutral → Negative (325) and Positive → Negative (288), make up 53% of all errors.
+- **Very short comments are hardest:** 45% error on 1-3 word comments vs 33-38% for longer ones.
+- **No Devanagari in the data:** all 3,190 comments are Roman script, so Devanagari input is untested.
+
+Patterns from reading a random sample of 24 errors (my reading, not tested):
+- Neutral banter or timestamped reactions with 😂 are often pushed to Negative, e.g. "04:54 yahan PJ pighal geya😂😂".
+- Many Negative → Positive errors praise the movie but criticise the YouTuber, e.g. "...bhoot bangla ek achhi movie h.....yogi bhai tumse ye umeed nhi thi". The target of the sentiment (movie vs creator) is ambiguous, so some labels are debatable.
+- Some are plain model errors, e.g. an angry comment full of 🤬 predicted Positive.
+
 **Caveats**
 - Only 3,190 comments from 23 videos; results vary a lot between folds.
-- Negative is the hardest class.
+- Neutral is the hardest class (F1 0.53 pooled over folds).
 - No hyperparameter tuning; DistilBERT may be undertrained at 4 epochs.
 - Labels come from a single annotator (per the dataset card), so some label noise is likely.
 - The data covers entertainment-domain comments only, so results may not transfer to news or sports.

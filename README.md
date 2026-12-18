@@ -22,7 +22,7 @@ IMDB movie reviews: 25,000 train and 25,000 test, balanced (50% positive, 50% ne
 1. **Baseline:** TF-IDF (50k features, unigrams + bigrams) + Logistic Regression
 2. **DistilBERT (max_length=256):** fine-tuned for 2 epochs on the full train set
 3. **DistilBERT (max_length=512):** same setup with longer context, after error analysis suggested truncation was hurting
-4. **Deployment:** exported to ONNX and served via Transformers.js in a static Hugging Face Space
+4. **Deployment:** exported to ONNX, quantized to int8 (67 MB), and served via Transformers.js in a static Hugging Face Space
 
 ## Results (25,000 test reviews)
 
@@ -113,6 +113,7 @@ Patterns from reading a random sample of 24 errors (my reading, not tested):
 - **Video-grouped cross-validation for Hinglish.** Comments under one video are similar, so a random split would leak. Grouping by video keeps each video entirely in train or test.
 - **Macro-F1 alongside accuracy.** Hinglish classes are imbalanced, and the label mix of the test folds differed from the full dataset.
 - **Browser deployment with ONNX.** The free Hugging Face tier offered only static Spaces when I deployed, so I exported to ONNX and ran the model client-side with Transformers.js.
+- **Quantized the browser model.** Dynamic int8 quantization shrank the ONNX model from 268 MB to 67 MB. On a random sample of 600 test reviews, accuracy was 92.7% (fp32) vs 92.8% (int8) and the two models agreed on 98.5% of predictions. This is a small-sample check, not a full test-set evaluation. On a Colab CPU, int8 was not noticeably faster, so the gain is download size. The live demo uses the int8 model.
 
 ## What didn't work
 

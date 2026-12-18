@@ -59,6 +59,31 @@ To check that the 256 vs 512 gap is not a seed or batch-size artefact, I retrain
 
 The ~1.7 point gap is more than 10x the seed-to-seed standard deviation, so the improvement from longer context looks real. Re-running the same seed on a GPU can still shift accuracy by about 0.1 point (non-deterministic fp16 training).
 
+## Stress tests (hand-written sentences)
+
+To see where the model breaks, I wrote 32 short reviews in six categories and ran the 512-token model on them. I wrote and labelled them myself, so this is a small probe, not a benchmark, and each category has only 4-8 sentences.
+
+| Category | Correct / total |
+|---|---|
+| Negation ("not good", "wouldn't recommend") | 8 / 8 |
+| Typos and informal text | 6 / 6 |
+| Plain positive/negative (control) | 4 / 4 |
+| Mixed / contrast ("great cast, dull script") | 5 / 6 |
+| Hinglish (out of domain) | 3 / 4 |
+| **Sarcasm** | **1 / 4** |
+
+The five failures:
+
+| Text | True | Predicted | Confidence |
+|---|---|---|---|
+| "Oh great, another two hours of my life I will never get back." | Neg | Pos | 0.994 |
+| "I just love paying for a ticket to watch people yell at each other for two hours." | Neg | Pos | 0.980 |
+| "What a fantastic way to put me to sleep." | Neg | Pos | 0.996 |
+| "Looks gorgeous, feels empty, and I would not watch it again." | Neg | Pos | 0.786 |
+| "Ye movie ekdum bakwaas thi, paisa barbaad" (Hinglish) | Neg | Pos | 0.908 |
+
+Sarcasm was the clear weak spot, and the model was very confident when wrong. Negation, which I expected to be hard, was fine on these 8 sentences, but that is too few to conclude anything general.
+
 ## Hinglish extension
 
 Does an English-only model transfer to Hinglish (Hindi written in Roman script, mixed with English)? I compared it against a multilingual model on a small Hinglish YouTube-comment dataset.
@@ -127,7 +152,7 @@ Patterns from reading a random sample of 24 errors (my reading, not tested):
 - The deployed IMDB model and demo are English only. Hinglish is covered separately in the Hinglish extension (`notebook_hinglish.ipynb`), which has no browser demo.
 - The IMDB comparison uses 3 seeds per setting; the Hinglish experiments use 5-fold cross-validation with one seed per model.
 - The error-analysis tables above come from the original single run, before the multi-seed check.
-- Sarcasm and mixed reviews remain hard.
+- Sarcasm is a clear weakness: on my 4 hand-written sarcastic sentences the model was wrong 3 times, each with at least 98% confidence (small probe, see Stress tests).
 
 ## Tech stack
 Python, scikit-learn, PyTorch, Hugging Face Transformers (DistilBERT, XLM-RoBERTa), ONNX, Transformers.js, Google Colab (T4 GPU).

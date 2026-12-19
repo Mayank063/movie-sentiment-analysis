@@ -84,6 +84,31 @@ The five failures:
 
 Sarcasm was the clear weak spot, and the model was very confident when wrong. Negation, which I expected to be hard, was fine on these 8 sentences, but that is too few to conclude anything general.
 
+## Calibration
+
+The demo shows probabilities like "99.8% Positive". Are they trustworthy? I checked on a random sample of 2,000 test reviews (not the full 25,000, because no GPU was available that day) using the fp32 512-token model. Sample accuracy was 92.15%.
+
+| Confidence bin | Reviews | Mean confidence | Actual accuracy |
+|---|---|---|---|
+| 0.50-0.70 | 24 | 0.581 | 0.458 |
+| 0.70-0.90 | 38 | 0.822 | 0.395 |
+| 0.90-0.99 | 167 | 0.970 | 0.695 |
+| 0.99-1.00 | 1,771 | 0.998 | 0.960 |
+
+Expected calibration error (ECE, lower is better): **0.0655**. The model is over-confident: when it says 99%+, it is right about 96% of the time, and in the 0.90-0.99 bin it is right only 70% of the time.
+
+**Temperature scaling** (dividing logits by a fitted T) fixes much of this without changing predictions. I fitted T on one half of the sample and applied it to the other half, then swapped (T came out at about 2.0 and 2.1).
+
+| Confidence bin | Reviews | Mean confidence | Actual accuracy |
+|---|---|---|---|
+| 0.50-0.70 | 45 | 0.591 | 0.444 |
+| 0.70-0.90 | 171 | 0.838 | 0.661 |
+| 0.90-0.99 | 1,784 | 0.953 | 0.959 |
+
+ECE drops from 0.0655 to **0.0232**. Lower-confidence bins are still over-confident (for example 0.84 confidence vs 0.66 accuracy), but they hold few reviews, so the sample is noisy there.
+
+Caveats: a 2,000-review sample; ECE depends somewhat on binning; this is the fp32 model, while the live demo runs the int8 version, which I did not calibrate; and the demo displays the unscaled probabilities. Scaling does not fix wrong predictions such as the sarcasm failures above, it only makes the confidence more honest.
+
 ## Hinglish extension
 
 Does an English-only model transfer to Hinglish (Hindi written in Roman script, mixed with English)? I compared it against a multilingual model on a small Hinglish YouTube-comment dataset.
@@ -153,6 +178,7 @@ Patterns from reading a random sample of 24 errors (my reading, not tested):
 - The IMDB comparison uses 3 seeds per setting; the Hinglish experiments use 5-fold cross-validation with one seed per model.
 - The error-analysis tables above come from the original single run, before the multi-seed check.
 - Sarcasm is a clear weakness: on my 4 hand-written sarcastic sentences the model was wrong 3 times, each with at least 98% confidence (small probe, see Stress tests).
+- The model is over-confident: on a 2,000-review sample it was right about 96% of the time when it reported 99%+ confidence (ECE 0.066). The demo shows these raw probabilities.
 
 ## Tech stack
 Python, scikit-learn, PyTorch, Hugging Face Transformers (DistilBERT, XLM-RoBERTa), ONNX, Transformers.js, Google Colab (T4 GPU).

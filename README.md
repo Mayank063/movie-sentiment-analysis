@@ -183,8 +183,10 @@ Patterns from reading a random sample of 24 errors (my reading, not tested):
 ## Tech stack
 Python, scikit-learn, PyTorch, Hugging Face Transformers (DistilBERT, XLM-RoBERTa), ONNX, Transformers.js, Google Colab (T4 GPU).
 ## How to run
-- `notebook.ipynb`: IMDB sentiment (baseline, DistilBERT, error analysis, ONNX export)
-- `notebook_hinglish.ipynb`: Hinglish extension (5-fold cross-validation)
-- Dependencies are listed in `requirements.txt`; Colab already includes most of them.
+- `notebook.ipynb`: IMDB sentiment (baseline, DistilBERT, 3-seed robustness, error analysis, ONNX export)
+- `notebook_hinglish.ipynb`: Hinglish extension (5-fold cross-validation and error analysis)
+- `notebook_checks.ipynb`: stress tests and calibration of the IMDB model
 
-Open either notebook in Google Colab, select a T4 GPU, and run the cells in order.
+Open any notebook in Google Colab, select a T4 GPU, and run the cells in order. The calibration cell also runs on CPU (slower).
+
+Dependencies are listed in `requirements.txt`; Colab already includes most of them.
